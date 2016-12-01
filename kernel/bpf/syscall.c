@@ -922,6 +922,7 @@ static int bpf_prog_attach(const union bpf_attr *attr)
 {
 	struct bpf_prog *prog;
 	struct cgroup *cgrp;
+	enum bpf_prog_type ptype;
 	int ret;
 
 	if (!capable(CAP_NET_ADMIN))
