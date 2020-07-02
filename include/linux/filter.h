@@ -16,6 +16,37 @@
 #include <linux/capability.h>
 #include <linux/cryptohash.h>
 #include <linux/set_memory.h>
+#include <net/xdp.h>
+
+/* Linux 4.9 backport compatibility shims */
+#ifndef cant_sleep
+#define cant_sleep() do { } while (0)
+#endif
+#ifndef set_vm_flush_reset_perms
+static inline void set_vm_flush_reset_perms(void *addr) { }
+#endif
+#ifndef __annotate_jump_table
+#define __annotate_jump_table
+#endif
+#ifndef __GFP_RETRY_MAYFAIL
+#define __GFP_RETRY_MAYFAIL __GFP_REPEAT
+#endif
+#ifndef rcu_swap_protected
+#define rcu_swap_protected(rcu_ptr, ptr, c) do { \
+	typeof(ptr) __tmp = rcu_dereference_protected((rcu_ptr), (c)); \
+	rcu_assign_pointer((rcu_ptr), (ptr)); \
+	(ptr) = __tmp; \
+} while (0)
+#endif
+#ifndef array_size
+#define array_size(a, b) ((a) * (b))
+#endif
+#ifndef struct_size
+#define struct_size(p, member, n) (sizeof(*(p)) + (n) * sizeof(*(p)->member))
+#endif
+#ifndef __vmalloc_node_flags_caller
+#define __vmalloc_node_flags_caller(size, node, flags, caller) __vmalloc(size, flags, PAGE_KERNEL)
+#endif
 #include <linux/kallsyms.h>
 #include <linux/if_vlan.h>
 #include <linux/vmalloc.h>
@@ -851,12 +882,12 @@ void bpf_jit_compile(struct bpf_prog *prog);
 bool bpf_jit_needs_zext(void);
 bool bpf_helper_changes_pkt_data(void *func);
 
-static inline bool bpf_dump_raw_ok(void)
+static inline bool bpf_dump_raw_ok(const struct cred *cred)
 {
 	/* Reconstruction of call-sites is dependent on kallsyms,
 	 * thus make dump the same restriction.
 	 */
-	return kallsyms_show_value(current_cred());
+	return kallsyms_show_value(cred);
 }
 
 struct bpf_prog *bpf_patch_insn_single(struct bpf_prog *prog, u32 off,
