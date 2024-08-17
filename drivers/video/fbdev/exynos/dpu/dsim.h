@@ -264,13 +264,11 @@ struct dsim_device {
 	int total_underrun_cnt;
 	int version;
 	u32 pmu_info[3];
-//#ifdef CONFIG_DUMPSTATE_LOGGING
 	struct dentry *debug_root;
 	struct dentry *debug_info;
 
 	int under_list_idx;
 	struct dsim_underrun_info under_list[MAX_UNDERRUN_LIST];
-//#endif
 };
 
 int dsim_write_data(struct dsim_device *dsim, u8 id, u8 *cmd, u32 size);
@@ -281,7 +279,6 @@ static inline struct dsim_device *get_dsim_drvdata(u32 id)
 {
 	return dsim_drvdata[id];
 }
-
 
 static inline int dsim_wait_for_cmd_completion(u32 id)
 {

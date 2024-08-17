@@ -587,60 +587,6 @@ static const struct file_operations decon_event_fops = {
 	.release = seq_release,
 };
 
-
-#ifdef CONFIG_DUMPSTATE_LOGGING
-static void decon_show_debug_info(struct decon_device *decon, struct seq_file *s)
-{
-	if (s != NULL)
-		seq_printf(s, "Current update list count : %d\n",
-			decon->update_regs_list_cnt);
-	else
-		decon_info("Current update list count : %d\n",
-			decon->update_regs_list_cnt);
-
-	if (s != NULL)
-		seq_printf(s, "Current timeline max : %d\n",
-			decon->timeline_max);
-	else
-		decon_info("Current timeline max : %d\n",
-			decon->timeline_max);
-
-	if (s != NULL)
-		seq_printf(s, "Frame Count : %d\n",
-			decon->frame_cnt);
-	else
-		decon_info("Frame Count : %d\n",
-			decon->frame_cnt);
-
-}
-
-
-
-static int decon_debug_info_show(struct seq_file *s, void *unused)
-{
-	struct decon_device *decon = s->private;
-
-	if (decon != NULL) {
-		decon_dump_recovery_list(decon, s);
-		decon_show_debug_info(decon, s);
-		decon_print_fence_err(decon, s);
-	}
-	return 0;
-}
-
-static int decon_debug_info_open(struct inode *inode, struct file *file)
-{
-	return single_open(file, decon_debug_info_show, inode->i_private);
-}
-
-static const struct file_operations decon_debug_fops = {
-	.open = decon_debug_info_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = seq_release,
-};
-
-#endif
 int decon_create_debugfs(struct decon_device *decon)
 {
 	char name[MAX_NAME_SIZE];
@@ -667,18 +613,7 @@ int decon_create_debugfs(struct decon_device *decon)
 		ret = -ENOENT;
 		goto err_debugfs;
 	}
-#ifdef CONFIG_DUMPSTATE_LOGGING
-	if (decon->id == 0) {
-		decon->d.debug_info = debugfs_create_file("debug", 0444,
-			decon->d.debug_root, decon, &decon_debug_fops);
-		if (!decon->d.debug_info) {
-			decon_err("DECON:ERR:%s:failed to create debugfs file:%s\n",
-				__func__, name);
-			ret = -ENOENT;
-			goto err_debugfs;
-		}
-	}
-#endif
+
 	return 0;
 
 err_debugfs:

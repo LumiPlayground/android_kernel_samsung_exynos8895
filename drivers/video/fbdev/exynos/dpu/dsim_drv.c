@@ -846,69 +846,6 @@ exit:
 	return;
 }
 
-
-void dsim_print_underrung_info(struct dsim_device *dsim, struct seq_file *s)
-{
-	int i, idx;
-	u64 time;
-	struct dsim_underrun_info *underrun;
-
-	idx = dsim->under_list_idx - 1;
-	idx = idx < 0 ? MAX_UNDERRUN_LIST - 1 : idx;
-
-	if (s != NULL)
-		seq_printf(s, "---------- DSIM Underrun History (Total Cnt: %d) ----------\n",
-			dsim->total_underrun_cnt);
-	else
-		dsim_info("---------- DSIM Underrun History (Total Cnt: %d) ----------\n",
-			dsim->total_underrun_cnt);
-
-	for (i = idx; i >= 0; i--) {
-		underrun = &dsim->under_list[i];
-		if (!underrun) {
-			dsim_info("DSIM:ERR:%s:underlist is null\n", __func__);
-			goto exit_print;
-		}
-		time = ktime_to_ms(underrun->time);
-		if (time == 0)
-			goto exit_print;
-
-		if (s != NULL) {
-			seq_printf(s, "Time:%lld.%lldm, ",
-				time / 1000, time % 1000);
-			seq_printf(s, "MIF:%lu, INT:%lu, DISP:%lu, Total BW:%u->%u\n",
-				underrun->mif_freq,
-				underrun->int_freq,
-				underrun->disp_freq,
-				underrun->prev_bw,
-				underrun->cur_bw);
-		}
-	}
-	for (i = MAX_UNDERRUN_LIST - 1; i >= idx + 1; i--) {
-		underrun = &dsim->under_list[i];
-		if (!underrun) {
-			dsim_info("DSIM:ERR:%s:underlist is null\n", __func__);
-			goto exit_print;
-		}
-		time = ktime_to_ms(underrun->time);
-		if (time == 0)
-			goto exit_print;
-
-		if (s != NULL) {
-			seq_printf(s, "Time:%lld.%lldm, ",
-				time / 1000, time % 1000);
-			seq_printf(s, "MIF:%lu, INT:%lu, DISP:%lu, Total BW:%u->%u\n",
-				underrun->mif_freq,
-				underrun->int_freq,
-				underrun->disp_freq,
-				underrun->prev_bw,
-				underrun->cur_bw);
-		}
-	}
-exit_print:
-	return;
-}
-
 static void dsim_underrun_info(struct dsim_device *dsim)
 {
 	int idx;
@@ -1861,52 +1798,6 @@ static int dsim_init_resources(struct dsim_device *dsim, struct platform_device 
 	return 0;
 }
 
-#ifdef CONFIG_DUMPSTATE_LOGGING
-static int dsim_debug_info_show(struct seq_file *s, void *unused)
-{
-	struct dsim_device *dsim = s->private;
-
-	dsim_print_underrung_info(dsim, s);
-
-	return 0;
-}
-
-static int dsim_debug_open(struct inode *inode, struct file *file)
-{
-	return single_open(file, dsim_debug_info_show, inode->i_private);
-}
-
-static const struct file_operations dsim_debug_fops = {
-	.open = dsim_debug_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = seq_release,
-};
-
-int dsim_create_debugfs(struct dsim_device *dsim)
-{
-	int ret = 0;
-
-	if (dsim->id == 0) {
-		dsim->debug_root = debugfs_create_dir("dsim", NULL);
-		if (!dsim->debug_root) {
-			dsim_err("DSIM:ERR:%s:failed to create debugfs dir\n", __func__);
-			ret = -ENOENT;
-			goto create_err;
-		}
-		dsim->debug_info = debugfs_create_file("debug", 0444,
-			dsim->debug_root, dsim, &dsim_debug_fops);
-		if (!dsim->debug_info) {
-			dsim_err("DSIM:ERR:%s:failed to create debug info\n", __func__);
-			ret = -ENOENT;
-			goto create_err;
-		}
-	}
-create_err:
-	return ret;
-}
-
-#endif
 
 static int dsim_probe(struct platform_device *pdev)
 {
@@ -1977,14 +1868,6 @@ static int dsim_probe(struct platform_device *pdev)
 		goto err_dt;
 	}
 #endif
-#ifdef CONFIG_DUMPSTATE_LOGGING
-	ret = dsim_create_debugfs(dsim);
-	if (ret) {
-		dsim_err("DSIM:ERR:%s:failed to create debugfs\n", __func__);
-		goto err_dt;
-	}
-#endif
-
 
 	/* TODO: This is for dsim BIST mode in zebu emulator. only for test*/
 	dsim_set_bist(dsim->id, false);

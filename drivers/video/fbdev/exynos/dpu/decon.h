@@ -1018,10 +1018,6 @@ struct decon_debug {
 	struct dpu_afbc_info afbc_info[DPU_FRM_CNT];
 	struct decon_dma_buf_data dma_buf_data[DPU_FRM_CNT][MAX_DECON_WIN];
 	int conti_recovery_cnt;
-
-#ifdef CONFIG_DUMPSTATE_LOGGING
-	struct dentry *debug_info;
-#endif
 };
 
 struct decon_update_regs {

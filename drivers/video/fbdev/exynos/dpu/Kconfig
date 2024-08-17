@@ -91,9 +91,4 @@ config SUPPORT_INDISPLAY
 	depends on EXYNOS_DECON_8895
 	default n
 
-config DUMPSTATE_LOGGING
-	bool "Support DumpState Logging"
-	depends on EXYNOS_DECON_8895
-	default y
-
 endif
