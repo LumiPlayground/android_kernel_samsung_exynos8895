@@ -394,17 +394,15 @@ struct tcp_sock {
 
 	int			linger2;
 
-/* Network Pacemaker */
-#ifdef CONFIG_NETPM
-	u8 netpm_netif;
-	u8 netpm_rbuf_flag;
-	u32 netpm_rtt_min;
-	u32 netpm_srtt;
-	u32 netpm_rttvar;
-	int netpm_cwnd_est;
-	int netpm_tcp_rmem_max;
-	int netpm_max_tput;
-	int netpm_rmem_max_curbdp;
+
+/* Sock_ops bpf program related variables */
+#ifdef CONFIG_BPF
+	u8	bpf_sock_ops_cb_flags;  /* Control calling BPF programs
+					 * values defined in uapi/linux/tcp.h
+					 */
+#define BPF_SOCK_OPS_TEST_FLAG(TP, ARG) (TP->bpf_sock_ops_cb_flags & ARG)
+#else
+#define BPF_SOCK_OPS_TEST_FLAG(TP, ARG) 0
 #endif
 
 /* Receiver side RTT estimation */
