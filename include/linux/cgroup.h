@@ -551,7 +551,6 @@ static inline bool cgroup_is_descendant(struct cgroup *cgrp,
  *
  * This function is safe to call as long as @cgrp is accessible.
  */
-
 static inline struct cgroup *cgroup_ancestor(struct cgroup *cgrp,
 					     int ancestor_level)
 {
@@ -562,7 +561,7 @@ static inline struct cgroup *cgroup_ancestor(struct cgroup *cgrp,
 
 	for (ptr = cgrp;
 	     ptr && ptr->level > ancestor_level;
-	     ptr = (ptr->self.parent ? container_of(ptr->self.parent, struct cgroup, self) : NULL))
+	     ptr = cgroup_parent(ptr))
 		;
 
 	if (ptr && ptr->level == ancestor_level)
