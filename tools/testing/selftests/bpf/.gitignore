@@ -14,3 +14,4 @@ feature
 test_libbpf_open
 test_btf
 test_sockmap
+test_lirc_mode2_user
