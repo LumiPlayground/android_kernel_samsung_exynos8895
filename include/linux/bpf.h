@@ -49,14 +49,10 @@ struct bpf_map {
 	u32 max_entries;
 	u32 map_flags;
 	u32 pages;
-	bool unpriv_array;
-	/* 7 bytes hole */
-
-	/* 2nd cacheline with misc members to avoid false sharing
-	 * particularly with refcounting.
-	 */
-	struct user_struct *user ____cacheline_aligned;
-	atomic_t refcnt;
+	u32 id;
+	struct user_struct *user;
+	const struct bpf_map_ops *ops;
+	struct work_struct work;
 	atomic_t usercnt;
 	struct bpf_map *inner_map_meta;
 };
