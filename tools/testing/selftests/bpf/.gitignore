@@ -13,3 +13,4 @@ test_verifier_log
 feature
 test_libbpf_open
 test_btf
+test_sockmap
