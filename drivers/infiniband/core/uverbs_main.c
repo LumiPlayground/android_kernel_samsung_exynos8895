@@ -720,13 +720,14 @@ out:
 	return ev_file;
 }
 
-			if (!access_ok(u64_to_user_ptr(ex_hdr->response),
-				       (hdr->out_words + ex_hdr->provider_out_words) * 8))
-				return -EFAULT;
-		} else {
-			if (hdr->out_words || ex_hdr->provider_out_words)
-				return -EINVAL;
-		}
+static int verify_command_mask(struct ib_device *ib_dev, __u32 command)
+{
+	u64 mask;
+
+	if (command <= IB_USER_VERBS_CMD_OPEN_QP)
+		mask = ib_dev->uverbs_cmd_mask;
+	else
+		mask = ib_dev->uverbs_ex_cmd_mask;
 
 	if (mask & ((u64)1 << command))
 		return 0;

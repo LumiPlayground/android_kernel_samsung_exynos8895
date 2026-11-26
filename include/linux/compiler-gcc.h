@@ -352,3 +352,5 @@
 #endif
 
 #define __no_fgcse __attribute__((optimize("-fno-gcse")))
+
+#define uninitialized_var(x) x = x

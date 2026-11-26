@@ -217,13 +217,12 @@ static int udp_reuseport_add_sock(struct sock *sk, struct udp_hslot *hslot,
 		    (udp_sk(sk2)->udp_port_hash == udp_sk(sk)->udp_port_hash) &&
 		    (sk2->sk_bound_dev_if == sk->sk_bound_dev_if) &&
 		    sk2->sk_reuseport && uid_eq(uid, sock_i_uid(sk2)) &&
-		    inet_rcv_saddr_equal(sk, sk2, false)) {
-			return reuseport_add_sock(sk, sk2,
-						  inet_rcv_saddr_any(sk));
+		    ipv4_rcv_saddr_equal(sk, sk2, false)) {
+			return reuseport_add_sock(sk, sk2);
 		}
 	}
 
-	return reuseport_alloc(sk, inet_rcv_saddr_any(sk));
+	return reuseport_alloc(sk);
 }
 
 /**
@@ -2258,7 +2257,6 @@ struct proto udp_prot = {
 	.connect		= ip4_datagram_connect,
 	.disconnect		= udp_disconnect,
 	.ioctl			= udp_ioctl,
-	.init			= udp_init_sock,
 	.destroy		= udp_destroy_sock,
 	.setsockopt		= udp_setsockopt,
 	.getsockopt		= udp_getsockopt,
@@ -2272,8 +2270,8 @@ struct proto udp_prot = {
 	.get_port		= udp_v4_get_port,
 	.memory_allocated	= &udp_memory_allocated,
 	.sysctl_mem		= sysctl_udp_mem,
-	.sysctl_wmem_offset	= offsetof(struct net, ipv4.sysctl_udp_wmem_min),
-	.sysctl_rmem_offset	= offsetof(struct net, ipv4.sysctl_udp_rmem_min),
+	.sysctl_wmem		= &sysctl_udp_wmem_min,
+	.sysctl_rmem		= &sysctl_udp_rmem_min,
 	.obj_size		= sizeof(struct udp_sock),
 	.h.udp_table		= &udp_table,
 #ifdef CONFIG_COMPAT

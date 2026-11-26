@@ -39,6 +39,27 @@
 
 #include <linux/mutex.h>
 #include <linux/refcount.h>
+
+#ifndef atomic_try_cmpxchg_relaxed
+static inline bool atomic_try_cmpxchg_relaxed(atomic_t *v, int *old, int new)
+{
+	int r, o = *old;
+	r = atomic_cmpxchg_relaxed(v, o, new);
+	if (unlikely(r != o))
+		*old = r;
+	return likely(r == o);
+}
+#endif
+#ifndef atomic_try_cmpxchg_release
+static inline bool atomic_try_cmpxchg_release(atomic_t *v, int *old, int new)
+{
+	int r, o = *old;
+	r = atomic_cmpxchg_release(v, o, new);
+	if (unlikely(r != o))
+		*old = r;
+	return likely(r == o);
+}
+#endif
 #include <linux/spinlock.h>
 #include <linux/bug.h>
 

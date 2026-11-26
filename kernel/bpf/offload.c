@@ -22,6 +22,7 @@
 #include <linux/netdevice.h>
 #include <linux/printk.h>
 #include <linux/proc_ns.h>
+static inline void *ns_get_path_cb(struct path *path, struct ns_common *(*cb)(void *), void *arg) { return ERR_PTR(-EOPNOTSUPP); }
 #include <linux/rhashtable.h>
 #include <linux/rtnetlink.h>
 #include <linux/rwsem.h>

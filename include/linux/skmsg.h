@@ -7,6 +7,9 @@
 #include <linux/bpf.h>
 #include <linux/filter.h>
 #include <linux/scatterlist.h>
+#ifndef sg_init_marker
+static inline void sg_init_marker(struct scatterlist *sgl, unsigned int nents) { sg_mark_end(&sgl[nents - 1]); }
+#endif
 #include <linux/skbuff.h>
 
 #include <net/sock.h>

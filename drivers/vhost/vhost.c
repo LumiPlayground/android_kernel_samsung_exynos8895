@@ -652,7 +652,7 @@ static int log_access_ok(void __user *log_base, u64 addr, unsigned long sz)
 	    a + (unsigned long)log_base > ULONG_MAX)
 		return 0;
 
-	return access_ok(log_base + a,
+	return access_ok(VERIFY_WRITE, log_base + a,
 			 (sz + VHOST_PAGE_SIZE * 8 - 1) / VHOST_PAGE_SIZE / 8);
 }
 
@@ -678,7 +678,7 @@ static int vq_memory_access_ok(void __user *log_base, struct vhost_umem *umem,
 			return 0;
 
 
-		if (!access_ok((void __user *)a,
+		if (!access_ok(VERIFY_WRITE, (void __user *)a,
 				    node->size))
 			return 0;
 		else if (log_all && !log_access_ok(log_base,
@@ -925,12 +925,12 @@ static int umem_access_ok(u64 uaddr, u64 size, int access)
 		return -EFAULT;
 
 	if ((access & VHOST_ACCESS_RO) &&
-	    !access_ok((void __user *)a, size))
-		return false;
+	    !access_ok(VERIFY_READ, (void __user *)a, size))
+		return -EFAULT;
 	if ((access & VHOST_ACCESS_WO) &&
-	    !access_ok((void __user *)a, size))
-		return false;
-	return true;
+	    !access_ok(VERIFY_WRITE, (void __user *)a, size))
+		return -EFAULT;
+	return 0;
 }
 
 int vhost_process_iotlb_msg(struct vhost_dev *dev,
@@ -1097,10 +1097,10 @@ static int vq_access_ok(struct vhost_virtqueue *vq, unsigned int num,
 {
 	size_t s = vhost_has_feature(vq, VIRTIO_RING_F_EVENT_IDX) ? 2 : 0;
 
-	return access_ok(desc, num * sizeof *desc) &&
-	       access_ok(avail,
+	return access_ok(VERIFY_READ, desc, num * sizeof *desc) &&
+	       access_ok(VERIFY_READ, avail,
 			 sizeof *avail + num * sizeof *avail->ring + s) &&
-	       access_ok(used,
+	       access_ok(VERIFY_WRITE, used,
 			sizeof *used + num * sizeof *used->ring + s);
 }
 
@@ -1725,7 +1725,7 @@ int vhost_vq_init_access(struct vhost_virtqueue *vq)
 		goto err;
 	vq->signalled_used_valid = false;
 	if (!vq->iotlb &&
-	    !access_ok(&vq->used->idx, sizeof vq->used->idx)) {
+	    !access_ok(VERIFY_READ, &vq->used->idx, sizeof vq->used->idx)) {
 		r = -EFAULT;
 		goto err;
 	}

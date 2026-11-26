@@ -166,6 +166,8 @@ static inline void getboottime(struct timespec *ts)
 	getboottime64(&ts64);
 	*ts = timespec64_to_timespec(ts64);
 }
+#define ktime_get_boottime_ns ktime_get_boot_ns
+#define ktime_get_clocktai_ns ktime_get_tai_ns
 #endif
 
 #define ktime_get_real_ts64(ts)	getnstimeofday64(ts)
@@ -232,12 +234,12 @@ static inline u64 ktime_get_real_ns(void)
 	return ktime_to_ns(ktime_get_real());
 }
 
-static inline u64 ktime_get_boottime_ns(void)
+static inline u64 ktime_get_boot_ns(void)
 {
 	return ktime_to_ns(ktime_get_boottime());
 }
 
-static inline u64 ktime_get_clocktai_ns(void)
+static inline u64 ktime_get_tai_ns(void)
 {
 	return ktime_to_ns(ktime_get_clocktai());
 }

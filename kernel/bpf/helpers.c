@@ -255,7 +255,7 @@ static inline void __bpf_spin_lock(struct bpf_spin_lock *lock)
 
 	BUILD_BUG_ON(sizeof(*l) != sizeof(*lock));
 	do {
-		atomic_cond_read_relaxed(l, !VAL);
+		while (atomic_read(l)) cpu_relax();
 	} while (atomic_xchg(l, 1));
 }
 
@@ -333,9 +333,9 @@ void copy_map_value_locked(struct bpf_map *map, void *dst, void *src,
 #ifdef CONFIG_CGROUPS
 BPF_CALL_0(bpf_get_current_cgroup_id)
 {
-	struct cgroup *cgrp = task_dfl_cgroup(current);
+	struct cgroup *cgrp = current->cgroups->dfl_cgrp;
 
-	return cgrp->kn->id.id;
+	return cgrp->kn->ino;
 }
 
 const struct bpf_func_proto bpf_get_current_cgroup_id_proto = {

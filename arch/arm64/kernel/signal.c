@@ -93,173 +93,6 @@ static int restore_fpsimd_context(struct fpsimd_context __user *ctx)
 	return err ? -EFAULT : 0;
 }
 
-#else /* ! CONFIG_ARM64_SVE */
-
-/* Turn any non-optimised out attempts to use these into a link error: */
-extern int preserve_sve_context(void __user *ctx);
-extern int restore_sve_fpsimd_context(struct user_ctxs *user);
-
-#endif /* ! CONFIG_ARM64_SVE */
-
-
-static int parse_user_sigframe(struct user_ctxs *user,
-			       struct rt_sigframe __user *sf)
-{
-	struct sigcontext __user *const sc = &sf->uc.uc_mcontext;
-	struct _aarch64_ctx __user *head;
-	char __user *base = (char __user *)&sc->__reserved;
-	size_t offset = 0;
-	size_t limit = sizeof(sc->__reserved);
-	bool have_extra_context = false;
-	char const __user *const sfp = (char const __user *)sf;
-
-	user->fpsimd = NULL;
-	user->sve = NULL;
-
-	if (!IS_ALIGNED((unsigned long)base, 16))
-		goto invalid;
-
-	while (1) {
-		int err = 0;
-		u32 magic, size;
-		char const __user *userp;
-		struct extra_context const __user *extra;
-		u64 extra_datap;
-		u32 extra_size;
-		struct _aarch64_ctx const __user *end;
-		u32 end_magic, end_size;
-
-		if (limit - offset < sizeof(*head))
-			goto invalid;
-
-		if (!IS_ALIGNED(offset, 16))
-			goto invalid;
-
-		head = (struct _aarch64_ctx __user *)(base + offset);
-		__get_user_error(magic, &head->magic, err);
-		__get_user_error(size, &head->size, err);
-		if (err)
-			return err;
-
-		if (limit - offset < size)
-			goto invalid;
-
-		switch (magic) {
-		case 0:
-			if (size)
-				goto invalid;
-
-			goto done;
-
-		case FPSIMD_MAGIC:
-			if (user->fpsimd)
-				goto invalid;
-
-			if (size < sizeof(*user->fpsimd))
-				goto invalid;
-
-			user->fpsimd = (struct fpsimd_context __user *)head;
-			break;
-
-		case ESR_MAGIC:
-			/* ignore */
-			break;
-
-		case SVE_MAGIC:
-			if (!system_supports_sve())
-				goto invalid;
-
-			if (user->sve)
-				goto invalid;
-
-			if (size < sizeof(*user->sve))
-				goto invalid;
-
-			user->sve = (struct sve_context __user *)head;
-			break;
-
-		case EXTRA_MAGIC:
-			if (have_extra_context)
-				goto invalid;
-
-			if (size < sizeof(*extra))
-				goto invalid;
-
-			userp = (char const __user *)head;
-
-			extra = (struct extra_context const __user *)userp;
-			userp += size;
-
-			__get_user_error(extra_datap, &extra->datap, err);
-			__get_user_error(extra_size, &extra->size, err);
-			if (err)
-				return err;
-
-			/* Check for the dummy terminator in __reserved[]: */
-
-			if (limit - offset - size < TERMINATOR_SIZE)
-				goto invalid;
-
-			end = (struct _aarch64_ctx const __user *)userp;
-			userp += TERMINATOR_SIZE;
-
-			__get_user_error(end_magic, &end->magic, err);
-			__get_user_error(end_size, &end->size, err);
-			if (err)
-				return err;
-
-			if (end_magic || end_size)
-				goto invalid;
-
-			/* Prevent looping/repeated parsing of extra_context */
-			have_extra_context = true;
-
-			base = (__force void __user *)extra_datap;
-			if (!IS_ALIGNED((unsigned long)base, 16))
-				goto invalid;
-
-			if (!IS_ALIGNED(extra_size, 16))
-				goto invalid;
-
-			if (base != userp)
-				goto invalid;
-
-			/* Reject "unreasonably large" frames: */
-			if (extra_size > sfp + SIGFRAME_MAXSZ - userp)
-				goto invalid;
-
-			/*
-			 * Ignore trailing terminator in __reserved[]
-			 * and start parsing extra data:
-			 */
-			offset = 0;
-			limit = extra_size;
-
-			if (!access_ok(base, limit))
-				goto invalid;
-
-			continue;
-
-		default:
-			goto invalid;
-		}
-
-		if (size < sizeof(*head))
-			goto invalid;
-
-		if (limit - offset < size)
-			goto invalid;
-
-		offset += size;
-	}
-
-done:
-	return 0;
-
-invalid:
-	return -EINVAL;
-}
-
 static int restore_sigframe(struct pt_regs *regs,
 			    struct rt_sigframe __user *sf)
 {
@@ -310,7 +143,7 @@ asmlinkage long sys_rt_sigreturn(struct pt_regs *regs)
 
 	frame = (struct rt_sigframe __user *)regs->sp;
 
-	if (!access_ok(frame, sizeof (*frame)))
+	if (!access_ok(VERIFY_READ, frame, sizeof (*frame)))
 		goto badframe;
 
 	if (restore_sigframe(regs, frame))
@@ -391,8 +224,8 @@ static struct rt_sigframe __user *get_sigframe(struct ksignal *ksig,
 	/*
 	 * Check that we can actually write to the signal frame.
 	 */
-	if (!access_ok(user->sigframe, sp_top - sp))
-		return -EFAULT;
+	if (!access_ok(VERIFY_WRITE, frame, sp_top - sp))
+		frame = NULL;
 
 	return frame;
 }

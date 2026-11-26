@@ -25,6 +25,9 @@
 #ifndef set_vm_flush_reset_perms
 static inline void set_vm_flush_reset_perms(void *addr) { }
 #endif
+#ifndef barrier_nospec
+#define barrier_nospec() do { } while (0)
+#endif
 #ifndef __annotate_jump_table
 #define __annotate_jump_table
 #endif
@@ -584,7 +587,7 @@ struct bpf_prog {
 	u8			tag[BPF_TAG_SIZE];
 	struct bpf_prog_aux	*aux;		/* Auxiliary fields */
 	struct sock_fprog_kern	*orig_prog;	/* Original BPF program */
-	unsigned int		(*bpf_func)(const struct sk_buff *skb,
+	unsigned int		(*bpf_func)(const void *ctx,
 					    const struct bpf_insn *filter);
 	/* Instructions for interpreter */
 	union {
@@ -966,18 +969,6 @@ void xdp_do_flush_map(void);
 /* Drivers not supporting XDP metadata can use this helper, which
  * rejects any room expansion for metadata as a result.
  */
-static __always_inline void
-xdp_set_data_meta_invalid(struct xdp_buff *xdp)
-{
-	xdp->data_meta = xdp->data + 1;
-}
-
-static __always_inline bool
-xdp_data_meta_unsupported(const struct xdp_buff *xdp)
-{
-	return unlikely(xdp->data_meta > xdp->data);
-}
-
 void bpf_warn_invalid_xdp_action(u32 act);
 
 #ifdef CONFIG_INET
@@ -1250,6 +1241,7 @@ struct bpf_sock_addr_kern {
 };
 
 struct bpf_sock_ops_kern {
+	u64	temp;
 	struct	sock *sk;
 	u32	op;
 	union {

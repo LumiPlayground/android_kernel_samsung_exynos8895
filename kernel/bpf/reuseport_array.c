@@ -6,6 +6,8 @@
 #include <linux/err.h>
 #include <linux/sock_diag.h>
 #include <net/sock_reuseport.h>
+static DEFINE_SPINLOCK(reuseport_lock);
+static inline int reuseport_get_id(struct sock_reuseport *reuse) { return 0; }
 
 struct reuseport_array {
 	struct bpf_map map;

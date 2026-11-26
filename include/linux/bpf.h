@@ -11,6 +11,20 @@
 
 #include <linux/workqueue.h>
 #include <linux/file.h>
+
+/* Linux 4.9 backport compat shims */
+#include <linux/refcount.h>
+#ifndef kvmalloc
+#include <linux/gfp.h>
+#include <linux/vmalloc.h>
+static inline void *kvmalloc_node(size_t size, gfp_t flags, int node) {
+	return (flags & __GFP_ZERO) ? vzalloc(size) : vmalloc(size);
+}
+static inline void *kvmalloc(size_t size, gfp_t flags) { return kvmalloc_node(size, flags, NUMA_NO_NODE); }
+static inline void *kvzalloc(size_t size, gfp_t flags) { return kvmalloc(size, flags | __GFP_ZERO); }
+static inline void *kvmalloc_array(size_t n, size_t size, gfp_t flags) { return kvmalloc(n * size, flags); }
+static inline void *kvcalloc(size_t n, size_t size, gfp_t flags) { return kvzalloc(n * size, flags); }
+#endif
 #include <linux/percpu.h>
 #include <linux/err.h>
 #include <linux/rbtree_latch.h>
@@ -633,6 +647,9 @@ DECLARE_PER_CPU(int, bpf_prog_active);
 #include <linux/bpf_types.h>
 #undef BPF_PROG_TYPE
 #undef BPF_MAP_TYPE
+
+extern const struct file_operations bpf_map_fops;
+extern const struct file_operations bpf_prog_fops;
 
 extern const struct bpf_prog_ops bpf_offload_prog_ops;
 extern const struct bpf_verifier_ops tc_cls_act_analyzer_ops;

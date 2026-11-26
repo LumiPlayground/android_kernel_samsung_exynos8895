@@ -152,7 +152,8 @@ static int set_queue_properties_from_user(struct queue_properties *q_properties,
 	}
 
 	if ((args->ring_base_address) &&
-		(!access_ok((const void __user *) args->ring_base_address,
+		(!access_ok(VERIFY_WRITE,
+			(const void __user *) args->ring_base_address,
 			sizeof(uint64_t)))) {
 		pr_err("kfd: can't access ring base address\n");
 		return -EFAULT;
@@ -163,27 +164,31 @@ static int set_queue_properties_from_user(struct queue_properties *q_properties,
 		return -EINVAL;
 	}
 
-	if (!access_ok((const void __user *) args->read_pointer_address,
+	if (!access_ok(VERIFY_WRITE,
+			(const void __user *) args->read_pointer_address,
 			sizeof(uint32_t))) {
 		pr_err("kfd: can't access read pointer\n");
 		return -EFAULT;
 	}
 
-	if (!access_ok((const void __user *) args->write_pointer_address,
+	if (!access_ok(VERIFY_WRITE,
+			(const void __user *) args->write_pointer_address,
 			sizeof(uint32_t))) {
 		pr_err("kfd: can't access write pointer\n");
 		return -EFAULT;
 	}
 
 	if (args->eop_buffer_address &&
-		!access_ok((const void __user *) args->eop_buffer_address,
+		!access_ok(VERIFY_WRITE,
+			(const void __user *) args->eop_buffer_address,
 			sizeof(uint32_t))) {
 		pr_debug("kfd: can't access eop buffer");
 		return -EFAULT;
 	}
 
 	if (args->ctx_save_restore_address &&
-		!access_ok((const void __user *) args->ctx_save_restore_address,
+		!access_ok(VERIFY_WRITE,
+			(const void __user *) args->ctx_save_restore_address,
 			sizeof(uint32_t))) {
 		pr_debug("kfd: can't access ctx save restore buffer");
 		return -EFAULT;
@@ -346,7 +351,8 @@ static int kfd_ioctl_update_queue(struct file *filp, struct kfd_process *p,
 	}
 
 	if ((args->ring_base_address) &&
-		(!access_ok((const void __user *) args->ring_base_address,
+		(!access_ok(VERIFY_WRITE,
+			(const void __user *) args->ring_base_address,
 			sizeof(uint64_t)))) {
 		pr_err("kfd: can't access ring base address\n");
 		return -EFAULT;
@@ -717,8 +723,11 @@ static int kfd_ioctl_get_clock_counters(struct file *filep,
 		dev->kfd2kgd->get_gpu_clock_counter(dev->kgd);
 
 	/* No access to rdtsc. Using raw monotonic time */
-	args->cpu_clock_counter = ktime_get_raw_ns();
-	args->system_clock_counter = ktime_get_boottime_ns();
+	getrawmonotonic64(&time);
+	args->cpu_clock_counter = (uint64_t)timespec64_to_ns(&time);
+
+	get_monotonic_boottime64(&time);
+	args->system_clock_counter = (uint64_t)timespec64_to_ns(&time);
 
 	/* Since the counter is in nano-seconds we use 1GHz frequency */
 	args->system_clock_freq = 1000000000;

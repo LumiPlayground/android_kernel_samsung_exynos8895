@@ -1980,6 +1980,10 @@ static inline void tcp_listendrop(const struct sock *sk)
 	__NET_INC_STATS(sock_net(sk), LINUX_MIB_LISTENDROPS);
 }
 
+bool tcp_add_backlog(struct sock *sk, struct sk_buff *skb);
+int tcp_use_userconfig_sysctl_handler(struct ctl_table *, int, void __user *, size_t *, loff_t *);
+int tcp_proc_delayed_ack_control(struct ctl_table *, int, void __user *, size_t *, loff_t *);
+
 enum hrtimer_restart tcp_pace_kick(struct hrtimer *timer);
 
 /*
@@ -2140,26 +2144,10 @@ void clean_acked_data_disable(struct inet_connection_sock *icsk);
 void clean_acked_data_flush(void);
 #endif
 
-DECLARE_STATIC_KEY_FALSE(tcp_tx_delay_enabled);
-static inline void tcp_add_tx_delay(struct sk_buff *skb,
-				    const struct tcp_sock *tp)
-{
-	if (static_branch_unlikely(&tcp_tx_delay_enabled))
-		skb->skb_mstamp_ns += (u64)tp->tcp_tx_delay * NSEC_PER_USEC;
-}
+static inline u64 tcp_transmit_time(const struct sock *sk) { return 0; }
 
-/* Compute Earliest Departure Time for some control packets
- * like ACK or RST for TIME_WAIT or non ESTABLISHED sockets.
- */
-static inline u64 tcp_transmit_time(const struct sock *sk)
-{
-	if (static_branch_unlikely(&tcp_tx_delay_enabled)) {
-		u32 delay = (sk->sk_state == TCP_TIME_WAIT) ?
-			tcp_twsk(sk)->tw_tx_delay : tcp_sk(sk)->tcp_tx_delay;
 
-		return tcp_clock_ns() + (u64)delay * NSEC_PER_USEC;
-	}
-	return 0;
-}
+
+enum hrtimer_restart tcp_pace_kick(struct hrtimer *timer);
 
 #endif	/* _TCP_H */

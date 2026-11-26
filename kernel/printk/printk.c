@@ -1617,9 +1617,11 @@ int do_syslog(int type, char __user *buf, int len, int source)
 			goto out;
 		error = 0;
 		if (!len)
-			return 0;
-		if (!access_ok(buf, len))
-			return -EFAULT;
+			goto out;
+		if (!access_ok(VERIFY_WRITE, buf, len)) {
+			error = -EFAULT;
+			goto out;
+		}
 		error = wait_event_interruptible(log_wait,
 						 syslog_seq != log_next_seq);
 		if (error)
@@ -1637,10 +1639,12 @@ int do_syslog(int type, char __user *buf, int len, int source)
 			goto out;
 		error = 0;
 		if (!len)
-			return 0;
-		if (!access_ok(buf, len))
-			return -EFAULT;
-		error = syslog_print_all(buf, len, clear);
+			goto out;
+		if (!access_ok(VERIFY_WRITE, buf, len)) {
+			error = -EFAULT;
+			goto out;
+		}
+		error = syslog_print_all(buf, len, clear, false);
 		break;
 	/* Clear ring buffer */
 	case SYSLOG_ACTION_CLEAR:

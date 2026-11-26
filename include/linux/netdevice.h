@@ -809,7 +809,7 @@ struct tc_to_netdev {
 /* These structures hold the attributes of xdp state that are being passed
  * to the netdevice through the xdp op.
  */
-enum xdp_netdev_command {
+enum bpf_netdev_command {
 	/* Set or clear a bpf program used in the earliest stages of packet
 	 * rx. The prog will have been loaded as BPF_PROG_TYPE_XDP. The callee
 	 * is responsible for calling bpf_prog_put on any old progs that are
@@ -830,6 +830,7 @@ enum xdp_netdev_command {
 struct bpf_prog_offload_ops;
 struct netlink_ext_ack;
 
+struct netdev_xdp { enum bpf_netdev_command command; union { struct bpf_prog *prog; bool prog_attached; }; };
 struct netdev_bpf {
 	enum bpf_netdev_command command;
 	union {
@@ -1161,41 +1162,10 @@ struct netdev_bpf {
  *	This function is used to inform the driver to flush a paticular
  *	xpd tx queue. Must be called on same CPU as xdp_xmit.
  */
-enum bpf_netdev_command {
-	XDP_SETUP_PROG,
-	XDP_QUERY_PROG,
-	BPF_OFFLOAD_VERIFIER_PREP,
-	BPF_OFFLOAD_TRANSLATE,
-	BPF_OFFLOAD_DESTROY,
-};
-
-struct bpf_ext_analyzer_ops;
-struct netlink_ext_ack;
-
-struct netdev_bpf {
-	enum bpf_netdev_command command;
-	union {
-		struct {
-			u32 flags;
-			struct bpf_prog *prog;
-			struct netlink_ext_ack *extack;
-		};
-		struct {
-			u32 prog_flags;
-			u8 prog_attached;
-			u32 prog_id;
-		};
-		struct {
-			struct bpf_prog *prog;
-			const struct bpf_ext_analyzer_ops *ops;
-		} verifier;
-		struct {
-			struct bpf_prog *prog;
-		} offload;
-	};
-};
+struct xdp_frame;
 
 struct net_device_ops {
+	int			(*ndo_xdp)(struct net_device *dev, struct netdev_xdp *xdp);
 	int			(*ndo_init)(struct net_device *dev);
 	void			(*ndo_uninit)(struct net_device *dev);
 	int			(*ndo_open)(struct net_device *dev);

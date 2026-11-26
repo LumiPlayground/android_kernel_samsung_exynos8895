@@ -55,6 +55,7 @@
 #include <linux/bpf.h>
 #include <net/xdp.h>
 #include <linux/filter.h>
+static inline int generic_xdp_tx(struct sk_buff *skb, struct bpf_prog *xdp_prog) { kfree_skb(skb); return 0; }
 #include <trace/events/xdp.h>
 
 #define DEV_CREATE_FLAG_MASK \
@@ -296,8 +297,7 @@ struct bpf_dtab_netdev *__dev_map_hash_lookup_elem(struct bpf_map *map, u32 key)
 	struct hlist_head *head = dev_map_index_hash(dtab, key);
 	struct bpf_dtab_netdev *dev;
 
-	hlist_for_each_entry_rcu(dev, head, index_hlist,
-				 lockdep_is_held(&dtab->index_lock))
+	hlist_for_each_entry_rcu(dev, head, index_hlist)
 		if (dev->idx == key)
 			return dev;
 

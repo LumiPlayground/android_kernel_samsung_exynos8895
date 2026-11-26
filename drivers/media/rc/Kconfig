@@ -36,8 +36,8 @@ config BPF_LIRC_MODE2
 	   These eBPF programs can be used to decode IR into scancodes, for
 	   IR protocols not supported by the kernel decoders.
 
-menuconfig RC_DECODERS
-	bool "Remote controller decoders"
+config IR_LIRC_CODEC
+	tristate "Enable IR to LIRC bridge"
 	depends on RC_CORE
 	depends on LIRC
 	default y

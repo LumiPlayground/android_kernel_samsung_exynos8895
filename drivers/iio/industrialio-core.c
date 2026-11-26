@@ -222,9 +222,11 @@ s64 iio_get_time_ns(const struct iio_dev *indio_dev)
 		tp = get_monotonic_coarse();
 		break;
 	case CLOCK_BOOTTIME:
-		return ktime_get_boottime_ns();
+		get_monotonic_boottime(&tp);
+		break;
 	case CLOCK_TAI:
-		return ktime_get_clocktai_ns();
+		timekeeping_clocktai(&tp);
+		break;
 	default:
 		BUG();
 	}

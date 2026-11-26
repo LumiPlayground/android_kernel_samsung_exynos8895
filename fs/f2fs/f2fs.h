@@ -2531,6 +2531,7 @@ static inline void *f2fs_kmalloc(struct f2fs_sb_info *sbi,
 	return kmalloc(size, flags);
 }
 
+#ifndef _LINUX_BPF_H
 static inline void *kvmalloc(size_t size, gfp_t flags)
 {
 	void *ret;
@@ -2550,6 +2551,7 @@ static inline void *kvzalloc(size_t size, gfp_t flags)
 		ret = __vmalloc(size, flags | __GFP_ZERO, PAGE_KERNEL);
 	return ret;
 }
+#endif
 
 static inline int wbc_to_write_flags(struct writeback_control *wbc)
 {

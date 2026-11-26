@@ -19,6 +19,18 @@
 #include <linux/bpf.h>
 #include <linux/filter.h>
 #include <linux/ptr_ring.h>
+
+static inline int ptr_ring_consume_batched(struct ptr_ring *r, void **array, int n) {
+	int i;
+	for (i = 0; i < n; i++) {
+		array[i] = ptr_ring_consume(r);
+		if (!array[i]) break;
+	}
+	return i;
+}
+static inline struct sk_buff *build_skb_around(struct sk_buff *skb, void *data, unsigned int frag_size) {
+	return build_skb(data, frag_size);
+}
 #include <net/xdp.h>
 
 #include <linux/sched.h>
@@ -277,7 +289,8 @@ static int cpu_map_kthread_run(void *data)
 				__set_current_state(TASK_RUNNING);
 			}
 		} else {
-			rcu_softirq_qs_periodic(last_qs);
+			rcu_bh_qs();
+			(void)last_qs;
 			sched = cond_resched();
 		}
 
