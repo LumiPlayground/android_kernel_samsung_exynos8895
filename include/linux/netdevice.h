@@ -1141,6 +1141,40 @@ struct netdev_xdp {
  *	This function is used to inform the driver to flush a paticular
  *	xpd tx queue. Must be called on same CPU as xdp_xmit.
  */
+enum bpf_netdev_command {
+	XDP_SETUP_PROG,
+	XDP_QUERY_PROG,
+	BPF_OFFLOAD_VERIFIER_PREP,
+	BPF_OFFLOAD_TRANSLATE,
+	BPF_OFFLOAD_DESTROY,
+};
+
+struct bpf_ext_analyzer_ops;
+struct netlink_ext_ack;
+
+struct netdev_bpf {
+	enum bpf_netdev_command command;
+	union {
+		struct {
+			u32 flags;
+			struct bpf_prog *prog;
+			struct netlink_ext_ack *extack;
+		};
+		struct {
+			u32 prog_flags;
+			u8 prog_attached;
+			u32 prog_id;
+		};
+		struct {
+			struct bpf_prog *prog;
+			const struct bpf_ext_analyzer_ops *ops;
+		} verifier;
+		struct {
+			struct bpf_prog *prog;
+		} offload;
+	};
+};
+
 struct net_device_ops {
 	int			(*ndo_init)(struct net_device *dev);
 	void			(*ndo_uninit)(struct net_device *dev);
