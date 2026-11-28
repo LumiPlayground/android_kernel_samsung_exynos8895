@@ -67,10 +67,7 @@ struct bpf_verifier_state_list {
 };
 
 struct bpf_insn_aux_data {
-	union {
-		enum bpf_reg_type ptr_type;     /* pointer type for load/store insns */
-		struct bpf_map *map_ptr;        /* pointer for call insn into lookup_elem */
-	};
+	enum bpf_reg_type ptr_type;	/* pointer type for load/store insns */
 	bool seen; /* this insn was processed by the verifier */
 };
 
